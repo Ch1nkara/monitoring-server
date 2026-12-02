@@ -44,5 +44,8 @@ The devcontainer mounts `terraform/.oci` into `/root/.oci`, so the OCI config an
 
 ## Access
 
-- Argo CD: `https://<public-ip>:30443`
 - SSH: `ssh ubuntu@<public-ip>`
+
+## Replace VPS
+
+`terraform -chdir=terraform apply -replace=oci_core_instance.vps`

@@ -1,12 +1,50 @@
+
 #cloud-config
 package_update: true
 package_upgrade: true
 packages:
   - ca-certificates
   - curl
-  - jq
 
 write_files:
+  # k3s config
+  - path: /etc/rancher/k3s/config.yaml
+    owner: root:root
+    permissions: "0600"
+    content: |
+      write-kubeconfig-mode: "0600"
+      disable:
+        - traefik
+        - servicelb
+      default-local-storage-path: /var/lib/k8s-local-storage
+
+  # ArgoCD root APP
+  - path: /etc/rancher/k3s/monitoring-server-root.yaml
+    owner: root:root
+    permissions: "0600"
+    content: |
+      apiVersion: argoproj.io/v1alpha1
+      kind: Application
+      metadata:
+        name: monitoring-server-root
+        namespace: argocd
+      spec:
+        project: default
+        source:
+          repoURL: https://github.com/Ch1nkara/monitoring-server.git
+          targetRevision: main
+          path: kubernetes/argocd
+        destination:
+          server: https://kubernetes.default.svc
+          namespace: argocd
+        syncPolicy:
+          automated:
+            prune: true
+            selfHeal: true
+          syncOptions:
+            - CreateNamespace=true
+
+  # Install script for k3s and argocd
   - path: /usr/local/bin/bootstrap-k3s-argocd.sh
     owner: root:root
     permissions: "0755"
@@ -14,8 +52,9 @@ write_files:
       #!/usr/bin/env bash
       set -euo pipefail
 
-      export KUBECONFIG=/etc/rancher/k3s/k3s.yaml
       K3S_BIN=/usr/local/bin/k3s
+      ROOT_APP=/etc/rancher/k3s/monitoring-server-root.yaml
+      export KUBECONFIG=/etc/rancher/k3s/k3s.yaml
 
       wait_for_cluster() {
         for _ in $(seq 1 180); do
@@ -30,20 +69,18 @@ write_files:
       }
 
       install_k3s() {
-        if [ -x "$K3S_BIN" ]; then
-          return 0
-        fi
-
-        curl -sfL https://get.k3s.io | INSTALL_K3S_CHANNEL="stable" INSTALL_K3S_EXEC="server --write-kubeconfig-mode 644" sh -
+        curl -sfL https://get.k3s.io | INSTALL_K3S_CHANNEL="stable" INSTALL_K3S_EXEC="server" sh -
       }
 
       install_argocd() {
         "$K3S_BIN" kubectl create namespace argocd --dry-run=client -o yaml | "$K3S_BIN" kubectl apply -f -
         "$K3S_BIN" kubectl apply -n argocd -f "https://raw.githubusercontent.com/argoproj/argo-cd/v2.12.7/manifests/install.yaml"
+        "$K3S_BIN" kubectl wait --for=condition=Established --timeout=180s crd/applications.argoproj.io
         "$K3S_BIN" kubectl -n argocd rollout status deploy/argocd-server --timeout=600s
-        "$K3S_BIN" kubectl -n argocd patch svc argocd-server --type merge -p '{"spec":{"type":"NodePort","ports":[{"name":"https","port":443,"protocol":"TCP","targetPort":8080,"nodePort":30443}]}}'
+        "$K3S_BIN" kubectl apply -f "$ROOT_APP"
       }
 
+      mkdir -p /var/lib/k8s-local-storage
       install_k3s
       wait_for_cluster
       install_argocd
