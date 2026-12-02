@@ -1,7 +1,7 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: nginx
+  name: reverse-proxy
   namespace: argocd
   finalizers:
     - resources-finalizer.argocd.argoproj.io
@@ -10,13 +10,13 @@ spec:
   source:
     repoURL: https://github.com/Ch1nkara/monitoring-server.git
     targetRevision: main
-    path: kubernetes/charts/nginx
+    path: kubernetes/charts/reverse-proxy
     helm:
       valueFiles:
         - values.yaml
   destination:
     server: https://kubernetes.default.svc
-    namespace: nginx
+    namespace: reverse-proxy
   syncPolicy:
     automated:
       prune: true

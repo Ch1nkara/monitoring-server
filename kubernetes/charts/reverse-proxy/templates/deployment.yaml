@@ -1,0 +1,52 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "reverse-proxy.fullname" . }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      app: {{ include "reverse-proxy.name" . }}
+  template:
+    metadata:
+      labels:
+        app: {{ include "reverse-proxy.name" . }}
+    spec:
+      hostNetwork: {{ .Values.pod.hostNetwork }}
+      dnsPolicy: ClusterFirstWithHostNet
+      containers:
+        - name: caddy
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          env:
+            - name: CORAZA_RULE_ENGINE
+              value: "On"
+            - name: PARANOIA
+              value: "1"
+            - name: BLOCKING_PARANOIA
+              value: "1"
+            - name: ANOMALY_INBOUND
+              value: "5"
+            - name: ANOMALY_OUTBOUND
+              value: "4"
+          ports:
+            - name: http
+              containerPort: 80
+            - name: https
+              containerPort: 443
+          volumeMounts:
+            - name: caddyfile
+              mountPath: /config/caddy/Caddyfile
+              subPath: Caddyfile
+              readOnly: true
+            - name: data
+              mountPath: /data
+          resources:
+{{- toYaml .Values.resources | nindent 12 }}
+      volumes:
+        - name: caddyfile
+          configMap:
+            name: {{ include "reverse-proxy.fullname" . }}-caddyfile
+        - name: data
+          persistentVolumeClaim:
+            claimName: {{ include "reverse-proxy.fullname" . }}

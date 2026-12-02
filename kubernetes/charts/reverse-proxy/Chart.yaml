@@ -1,0 +1,6 @@
+apiVersion: v2
+name: reverse-proxy
+description: Caddy reverse proxy with Coraza WAF for Grafana
+type: application
+version: 0.1.0
+appVersion: "4.25"

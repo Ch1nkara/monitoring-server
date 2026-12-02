@@ -2,7 +2,6 @@
 
 ## Layout
 
-- `bootstrap/root-app.yaml` - one-time bootstrap application
 - `charts/` - Helm charts for the workload
 - `argocd/` - Argo CD `Application` pointing at the charts
 
@@ -20,16 +19,16 @@
 
    ```sh
    kubectl get application -n argocd
-   kubectl get pods -n nginx
-   kubectl get svc -n nginx
+   kubectl get pods -n reverse-proxy
+   kubectl get svc -n reverse-proxy
    ```
 
 ## Access
 
-- Open `http://<vm-public-ip>/`
-- nginx is exposed through the existing k3s Traefik ingress on port 80
+- Open `https://monitoring.pers0nal.work/`
+- reverse-proxy runs on the node network with `hostNetwork`, terminates TLS with Let's Encrypt, and forwards to Grafana through Coraza WAF
 
 ## Delete
 
-- Delete `kubernetes/argocd/nginx-app.yaml` from Git and push.
-- Argo CD prunes the `nginx` Application, and the finalizer deletes the managed workload.
+- Delete `kubernetes/argocd/nginx-app.yaml` from Git and push; that manifest now owns the reverse-proxy app.
+- Argo CD prunes the `reverse-proxy` Application, and the finalizer deletes the managed workload.
