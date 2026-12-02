@@ -6,6 +6,7 @@ This creates:
 - One Ampere free-tier VPS
 - `k3s` Kubernetes on first boot
 - Argo CD installed into the cluster
+- Persistent host firewall rules for inbound `80/443`
 
 ## Prerequisites
 

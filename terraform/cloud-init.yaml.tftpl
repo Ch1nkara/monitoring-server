@@ -52,9 +52,15 @@ write_files:
       #!/usr/bin/env bash
       set -euo pipefail
 
+      FIREWALL_UNIT=monitoring-firewall.service
       K3S_BIN=/usr/local/bin/k3s
       ROOT_APP=/etc/rancher/k3s/monitoring-server-root.yaml
       export KUBECONFIG=/etc/rancher/k3s/k3s.yaml
+
+      enable_firewall() {
+        systemctl daemon-reload
+        systemctl enable --now "$FIREWALL_UNIT"
+      }
 
       wait_for_cluster() {
         for _ in $(seq 1 180); do
@@ -81,9 +87,42 @@ write_files:
       }
 
       mkdir -p /var/lib/k8s-local-storage
+      enable_firewall
       install_k3s
       wait_for_cluster
       install_argocd
+
+  # Keep the web ports open on every boot.
+  - path: /usr/local/bin/allow-web-ports.sh
+    owner: root:root
+    permissions: "0755"
+    content: |
+      #!/usr/bin/env bash
+      set -euo pipefail
+
+      for port in 80 443; do
+        if ! iptables -C INPUT -p tcp --dport "$port" -j ACCEPT 2>/dev/null; then
+          iptables -I INPUT 1 -p tcp --dport "$port" -j ACCEPT
+        fi
+      done
+
+  - path: /etc/systemd/system/monitoring-firewall.service
+    owner: root:root
+    permissions: "0644"
+    content: |
+      [Unit]
+      Description=Allow inbound HTTP and HTTPS for the monitoring reverse proxy
+      After=network-online.target
+      Wants=network-online.target
+      Before=k3s.service
+
+      [Service]
+      Type=oneshot
+      ExecStart=/usr/local/bin/allow-web-ports.sh
+      RemainAfterExit=true
+
+      [Install]
+      WantedBy=multi-user.target
 
 runcmd:
   - [bash, /usr/local/bin/bootstrap-k3s-argocd.sh]

@@ -3,6 +3,8 @@ kind: Deployment
 metadata:
   name: {{ include "reverse-proxy.fullname" . }}
 spec:
+  strategy:
+    type: Recreate
   replicas: {{ .Values.replicaCount }}
   selector:
     matchLabels:
