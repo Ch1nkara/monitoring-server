@@ -80,7 +80,7 @@ write_files:
 
       install_argocd() {
         "$K3S_BIN" kubectl create namespace argocd --dry-run=client -o yaml | "$K3S_BIN" kubectl apply -f -
-        "$K3S_BIN" kubectl apply -n argocd -f "https://raw.githubusercontent.com/argoproj/argo-cd/v2.12.7/manifests/install.yaml"
+        "$K3S_BIN" kubectl apply -n argocd -f "https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/manifests/install.yaml"
         "$K3S_BIN" kubectl wait --for=condition=Established --timeout=180s crd/applications.argoproj.io
         "$K3S_BIN" kubectl -n argocd rollout status deploy/argocd-server --timeout=600s
         "$K3S_BIN" kubectl apply -f "$ROOT_APP"
