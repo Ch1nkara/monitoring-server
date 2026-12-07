@@ -19,7 +19,7 @@ write_files:
       default-local-storage-path: /var/lib/k8s-local-storage
 
   # ArgoCD root APP
-  - path: /etc/rancher/k3s/monitoring-server-root.yaml
+  - path: /var/lib/rancher/k3s/server/manifests/monitoring-server-root.yaml
     owner: root:root
     permissions: "0600"
     content: |
@@ -54,7 +54,6 @@ write_files:
 
       FIREWALL_UNIT=monitoring-firewall.service
       K3S_BIN=/usr/local/bin/k3s
-      ROOT_APP=/etc/rancher/k3s/monitoring-server-root.yaml
       export KUBECONFIG=/etc/rancher/k3s/k3s.yaml
 
       enable_firewall() {
@@ -82,8 +81,6 @@ write_files:
         "$K3S_BIN" kubectl create namespace argocd --dry-run=client -o yaml | "$K3S_BIN" kubectl apply -f -
         "$K3S_BIN" kubectl apply -n argocd -f "https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/manifests/install.yaml"
         "$K3S_BIN" kubectl wait --for=condition=Established --timeout=180s crd/applications.argoproj.io
-        "$K3S_BIN" kubectl -n argocd rollout status deploy/argocd-server --timeout=600s
-        "$K3S_BIN" kubectl apply -f "$ROOT_APP"
       }
 
       mkdir -p /var/lib/k8s-local-storage
