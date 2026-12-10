@@ -13,10 +13,14 @@ grafana:
     dashboards:
       enabled: true
       searchNamespace: ALL
+    datasources:
+      defaultDatasourceScrapeInterval: 20m
 prometheus:
   enabled: true
   prometheusSpec:
     retention: 5y
+    scrapeInterval: 5m
+    evaluationInterval: 5m
     retentionSize: 18GB
     storageSpec:
       volumeClaimTemplate:
@@ -39,3 +43,18 @@ alertmanager:
           resources:
             requests:
               storage: 5Gi
+prometheus-node-exporter:
+  prometheus:
+    monitor:
+      interval: 5m
+      scrapeTimeout: 1m
+      metricRelabelings:
+        - action: keep
+          sourceLabels: [__name__]
+          regex: 'node_cpu_seconds_total|node_memory_(MemTotal|MemFree|Buffers|Cached)_bytes|node_filesystem_(size|avail)_bytes|node_disk_(read|written)_bytes_total|node_disk_io_time_seconds_total|node_network_(receive|transmit)_(bytes|packets|errs|drop)_total|node_network_up|node_network_info'
+        - action: drop
+          sourceLabels: [__name__, fstype]
+          regex: 'node_filesystem_(size|avail)_bytes;(tmpfs|devtmpfs|overlay|squashfs|nsfs|ramfs)'
+        - action: drop
+          sourceLabels: [__name__, device]
+          regex: 'node_network_.*;(lo|veth.*|docker.*|br-.*|cali.*|flannel.*|cni.*)'
